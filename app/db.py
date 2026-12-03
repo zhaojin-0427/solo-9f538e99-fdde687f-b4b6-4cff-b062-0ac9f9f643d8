@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS counters (
     key   TEXT PRIMARY KEY,
     value INTEGER NOT NULL DEFAULT 0
 );
+
+-- 应用级元信息：样例清单安装生命周期（demo.status / demo.manifest_version …）。
+-- 纯增量表：升级前的旧 SQLite 卷打开时自动补建，不影响既有业务表与数据。
+CREATE TABLE IF NOT EXISTS app_meta (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 
@@ -89,6 +97,8 @@ class Database:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # 必须在 _init_schema 创建库文件之前判断：用于“只在首次建库自动装样例”。
+        self.was_new_file = not self.path.exists()
         self._init_schema()
 
     def connect(self) -> sqlite3.Connection:
@@ -163,6 +173,7 @@ class Database:
                 "piece_stands",
                 "pieces",
                 "stands",
+                "app_meta",
                 "counters",
             ):
                 conn.execute(f"DELETE FROM {table}")

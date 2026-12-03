@@ -11,6 +11,9 @@ services:
     environment:
       # SQLite 单场撤展记录文件；挂载到宿主机 ./data 便于核对
       TEARDOWN_DB: /data/teardown.db
+      # 样例生命周期：仅在该卷“首次建库”时自动装一次演示清单；
+      # 已有卷（含升级前旧卷）重启只识别状态、不回写，人工改填不会被覆盖。
+      # 想以空台账启动可设为 "false"，或启动后 POST /api/admin/reset {"confirm":true,"seed_mode":"empty"}。
       SEED_DEMO: "true"
       PORT: "8000"
     volumes:

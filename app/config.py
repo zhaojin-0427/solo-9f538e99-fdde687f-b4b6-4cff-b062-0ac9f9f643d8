@@ -21,7 +21,9 @@ def _env_str(name: str, default: str) -> str:
 # SQLite 数据库文件路径。容器内由 docker-compose 指向 /data/teardown.db。
 DB_PATH: Path = Path(_env_str("TEARDOWN_DB", str(BASE_DIR / "data" / "teardown.db")))
 
-# 全新数据库时是否写入演示场景（P-02 仅靠 S-A 的关键案例）。
+# 全新数据库时是否自动写入演示场景（P-02 仅靠 S-A 的关键案例）。
+# 新生命周期：仅在数据库文件首次创建（或台账为空）时自动装一次；
+# 已有 SQLite 卷（含升级前旧卷）重启不再补写样例，人工改填不会被覆盖。
 SEED_DEMO: bool = _env_bool("SEED_DEMO", True)
 
 # HTTP 监听端口（仅用于本地脚本提示；容器内固定 8000）。

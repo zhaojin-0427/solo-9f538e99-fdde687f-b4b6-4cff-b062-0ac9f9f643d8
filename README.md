@@ -25,7 +25,11 @@ docker compose up --build
 # 健康检查：http://localhost:8000/healthz
 ```
 
-容器首次启动会自动写入演示场景（`SEED_DEMO=true`）：
+容器首次启动时，**仅在数据卷首次建库**（`./data/teardown.db` 不存在或台账为空）且
+`SEED_DEMO=true` 时自动写入版本化演示清单 `demo-v2`（下表场景）。此后重启多少次，
+启动都不会补写/回写样例关系——现场用 `PUT /api/pieces/{code}` 做的改填原样保留；
+升级前由旧版创建的 SQLite 卷（无生命周期标记）首次被新版打开时识别为
+`legacy_recognized`（“旧版已装过整套样例”），只补记版本标记、不改动任何数据。
 
 | 件 | 名称 | 承托支架（各自独立） | 说明 |
 |---|---|---|---|
@@ -35,16 +39,43 @@ docker compose up --build
 | P-04 | 铸铜落地雕塑 | （空，落地件） | 可直接领单 |
 | P-05 | 漆木盘 | S-B、S-C | 双支架冗余 |
 
-数据库文件位于 `./data/teardown.db`（含 `-wal/-shm`）。清空并重建演示数据：
+数据库文件位于 `./data/teardown.db`（含 `-wal/-shm`）。清场时可选**回填样例**
+（默认）或**留空**；留空选择持久化，之后即使 `SEED_DEMO=true` 重启仍为空：
 
 ```bash
-curl -X POST http://localhost:8000/api/admin/reset -H 'Content-Type: application/json' -d '{"confirm": true}'
+# 清场并回填演示样例（旧写法 {"confirm": true} 等价于 seed_mode=demo）
+curl -X POST http://localhost:8000/api/admin/reset -H 'Content-Type: application/json' \
+  -d '{"confirm": true, "seed_mode": "demo"}'
+
+# 清场并留空；重启后仍是空台账（也兼容旧字段 {"confirm": true, "reseed": false}）
+curl -X POST http://localhost:8000/api/admin/reset -H 'Content-Type: application/json' \
+  -d '{"confirm": true, "seed_mode": "empty"}'
+
+# 查看样例清单版本、安装状态与人工改填漂移（只读）
+curl -s http://localhost:8000/api/demo/status | jq
+
+# 手动装样例：无冲突一次装齐；撞号 → 409 列出全部冲突、整批退回；已装 → 提示已装
+curl -X POST http://localhost:8000/api/demo/seed | jq
 ```
+
+> **本轮修复的关键缺陷（重启复活样例关系）**：旧版种子在**每次启动**都幂等补写
+> P-01↔S-A 等关系。把 P-01 改填为“只留 S-B”后，绑 S-B 领单本会因 P-01 自身
+> 失去最后承托被拒（`409 LAST_SUPPORT_LOST`）；但用同一卷重启后旧种子把 S-A
+> 加回账上，同一请求就能领到单。新版用 `app_meta` 持久化安装生命周期，启动只认
+> “首次建库”，该路径由 `tests/test_seed_lifecycle.py`（10 项）与
+> `scripts/verify_seed_lifecycle.py`（真实启停 uvicorn + 同卷重启，35 项检查）锁死。
 
 在容器内跑两组自测（脚本仅用 Python 标准库）：
 
 ```bash
 docker compose exec teardown-api python scripts/self_test.py http://127.0.0.1:8000
+```
+
+种子生命周期的真实进程级验证（自动构造升级前旧卷、两轮同卷重启、冲突整批退回、
+留空跨重启持久化）在宿主机虚拟环境运行：
+
+```bash
+.venv/bin/python scripts/verify_seed_lifecycle.py   # 报告 test-results/seed_lifecycle_report.json
 ```
 
 ### 方式 B：本地虚拟环境
@@ -62,12 +93,16 @@ python3 -m venv .venv                 # 若系统 ensurepip 缺失，见下方�
 ### 自测与回归
 
 ```bash
-.venv/bin/python -m pytest                 # 13 个 API/并发回归测试
-.venv/bin/python scripts/self_test.py      # 两组规定场景 + 安全核对，需先启动服务
+.venv/bin/python -m pytest                 # 23 个回归（13 原有 + 10 种子生命周期）
+.venv/bin/python scripts/self_test.py       # 两组规定场景 + 安全核对，需先启动服务
+.venv/bin/python scripts/verify_seed_lifecycle.py  # 真实进程重启 + 手动装样例全契约
 ```
 
 `self_test.py` 会用唯一 tag 自建场景，可反复对任意环境运行；
 结构化结果写入 `test-results/self_test_report.json`。
+`verify_seed_lifecycle.py` 自行启停 uvicorn 子进程并在临时卷上完成两轮重启，
+报告写入 `test-results/seed_lifecycle_report.json`，服务器日志与卷保留在
+`test-results/seed-runtime/`。
 
 ---
 
@@ -140,8 +175,9 @@ orders.status: active（在办）→ completed（凭当前单号报拆完）
 | POST | `/api/orders/report-complete`、`/api/orders/report-cancel` | body 带 `order_no` 的回报 |
 | GET | `/api/audit?limit=` | 审计事件流 |
 | GET | `/api/state` | 全量台账快照 |
-| POST | `/api/demo/seed` | 幂等写入演示场景 |
-| POST | `/api/admin/reset?confirm=true` | 清空单场记录并重种子（body `{"confirm":true}` 亦可） |
+| GET | `/api/demo/status` | 样例清单版本 `demo-v2`、安装状态/来源、与清单的人工改填漂移（只读） |
+| POST | `/api/demo/seed` | **手动装样例**：已装→200 `already_installed`（保留改填与版本）；撞号→409 `DEMO_MANIFEST_CONFLICT` 列全部冲突并整批退回；无冲突→200 `installed` 一次装齐 4 架/5 件/7 关系 |
+| POST | `/api/admin/reset?confirm=true` | 清空单场记录；body `{"confirm":true,"seed_mode":"demo|empty"}`（亦可 `reseed`/`mode`/`seed` 或 query `seed_mode`）；默认 `demo` 回填，`empty` 留空且重启仍空 |
 
 兼容别名路径：`/api/items`、`/api/exhibits`（件）、`/api/supports`（支架）、
 `/api/work-orders`（工单）、`/api/orders/claim`、`/api/claims`。
@@ -204,7 +240,7 @@ curl -i -X POST $BASE/api/orders/$NO/complete -H 'Content-Type: application/json
 | 变量 | 默认 | 说明 |
 |---|---|---|
 | `TEARDOWN_DB` | `./data/teardown.db` | SQLite 文件路径（容器内 `/data/teardown.db`） |
-| `SEED_DEMO` | `true` | 全新库启动时写入演示场景 |
+| `SEED_DEMO` | `true` | 仅在**首次建库/空台账**启动时自动装一次演示清单；已有卷（含升级前旧卷）重启不再写入，人工改填不受影响。`false` 时全新库也保持空台账，可随时手动装样例 |
 | `PORT` | `8000` | 本地 `scripts/run_local.sh` 监听端口（容器内固定 8000） |
 
 ## 6. 目录结构
@@ -213,14 +249,15 @@ curl -i -X POST $BASE/api/orders/$NO/complete -H 'Content-Type: application/json
 app/
   main.py        # FastAPI 装配、全部路由与 / 中文控制台
   config.py      # 环境配置
-  db.py          # SQLite schema、WAL、写事务/只读快照上下文
+  db.py          # SQLite schema（含 app_meta）、WAL、写事务/只读快照上下文
   schemas.py     # Pydantic 模型与字段别名
   services.py    # 台账核对、状态机、清单计算（核心领域逻辑）
-  seed.py        # 幂等演示场景
+  seed.py        # 版本化演示清单 demo-v2：首次建库自动装/旧卷识别/冲突整批核对/清场回填或留空
 scripts/
-  self_test.py   # 两组规定场景的真实 HTTP 并发自测（标准库）
+  self_test.py   # 两组规定场景的真实 HTTP 并发自测（标准库，36 项）
+  verify_seed_lifecycle.py  # 种子生命周期真实进程重启验证（标准库，35 项）
   run_local.sh   # 本地启动脚本
-tests/           # pytest：API 全流程 + 服务层线程并发
+tests/           # pytest：API 全流程 + 服务层线程并发 + 种子生命周期（共 23 项）
 Dockerfile
 docker-compose.yml
 requirements.txt / requirements-dev.txt / requirements-lock.txt

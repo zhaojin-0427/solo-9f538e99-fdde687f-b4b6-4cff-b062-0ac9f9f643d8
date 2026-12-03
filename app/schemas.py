@@ -147,4 +147,13 @@ class ResetIn(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     confirm: bool = False
-    reseed: bool = True
+    # 清场后的样例处理方式（本轮新增，推荐）：
+    #   "demo" 清场后回填标准样例清单；"empty" 清场留空且重启后仍为空。
+    seed_mode: str | None = Field(
+        default=None,
+        description="清场后样例处理：demo=回填样例（默认）；empty=留空（重启仍为空）",
+    )
+    # 兼容字段/别名：mode 与 seed 接受同样的模式语义；reseed=false 等价 seed_mode=empty。
+    mode: str | None = Field(default=None, description="seed_mode 的别名")
+    seed: bool | None = Field(default=None, description="true=回填样例；false=留空")
+    reseed: bool = Field(default=True, description="旧字段：是否重新种子；false=清场留空")

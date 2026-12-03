@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import Body, Depends, FastAPI, Query, Request
 from fastapi.responses import HTMLResponse
 
-from . import __version__, config, services
+from . import __version__, config, seed, services
 from .db import Database
 from .errors import APIError, register_exception_handlers
 from .schemas import (
@@ -25,7 +25,6 @@ from .schemas import (
     StandIn,
     WorkerNoteIn,
 )
-from .seed import seed_demo
 
 DASHBOARD_HTML = """<!doctype html>
 <html lang="zh-CN">
@@ -90,6 +89,14 @@ DASHBOARD_HTML = """<!doctype html>
   <div class="cards" id="cards"></div>
 
   <section>
+    <h2>⓪ 样例清单版本与手动装样例
+      <span class="tag">SEED_DEMO 仅在首次建库自动装；重启不回写人工改填；撞号整批退回</span>
+      <button class="ghost refresh" onclick="seedInstall()">手动装样例</button>
+    </h2>
+    <div id="seedstate" class="muted">样例状态加载中…</div>
+  </section>
+
+  <section>
     <h2>① 开拆清单：可领单的件 <span class="tag">每份清单取自同一已入账快照</span>
       <button class="ghost refresh" onclick="loadAll()">刷新</button></h2>
     <div id="claimable"></div>
@@ -138,6 +145,44 @@ function esc(s){ return String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':
 function pills(codes, dangerSet) {
   if (!codes || !codes.length) return '<span class="pill">（无支架 · 落地件）</span>';
   return codes.map(c => `<span class="pill ${dangerSet && dangerSet.has(c)?'danger':''}">${esc(c)}</span>`).join('');
+}
+async function loadSeed() {
+  const el = $('seedstate');
+  if (!el) return;
+  try {
+    const s = await api('GET', '/api/demo/status');
+    const st = s.state || {};
+    const drift = s.drift || [];
+    const driftHtml = drift.length
+      ? '<br><span class="pill warn">人工改填/漂移 ' + drift.length + ' 项：' +
+        drift.map(d => esc(d.piece_code || d.stand_code) + (d.actual_stand_codes ? ' → [' + d.actual_stand_codes.join(',') + ']' : '')).join('；') + '</span>'
+      : '<span class="pill ok">与清单一致（无人工改填漂移）</span>';
+    el.innerHTML =
+      `<span class="pill ok">清单版本 ${esc(s.manifest_version)}</span> ` +
+      `<span class="pill">状态 ${esc(st.status || '—')}</span> ` +
+      `<span class="pill">来源 ${esc(st.source || '—')}</span> ` +
+      `<span class="muted">指纹 ${esc(String(s.manifest_fingerprint || '').slice(0, 12))} · ` +
+      `支架 ${s.counts.stands} · 件 ${s.counts.pieces} · 承托关系 ${s.counts.piece_stand_links}</span>` +
+      driftHtml;
+  } catch (e) { el.textContent = '样例状态加载失败：' + e.message; }
+}
+async function seedInstall() {
+  if (!confirm('手动安装样例清单？\\n若件号/支架号与现场自建编号冲突，将列出全部冲突并整批退回。')) return;
+  try {
+    const r = await api('POST', '/api/demo/seed');
+    log(r.message || ('样例安装结果：' + r.outcome));
+    await loadSeed();
+    await loadAll();
+  } catch (e) {
+    log('装样例被拒：' + e.message, false);
+    const details = e.data && e.data.error && e.data.error.details;
+    if (details && details.conflicts) {
+      const cs = details.conflicts.map(c =>
+        `${c.kind === 'stand' ? '支架' : '件'} ${c.code}（台账已有：${c.existing_name || '未命名'}）`).join('；');
+      log('冲突明细（整批退回，未写入）：' + cs, false);
+    }
+    await loadSeed();
+  }
 }
 async function loadAll() {
   try {
@@ -191,6 +236,7 @@ async function loadAll() {
         </td></tr>`).join('') + `</tbody></table>`
       : '<p class="muted">当前没有在办工单。</p>';
     log('清单已刷新（revision=' + s.revision + '）');
+    loadSeed();
   } catch(e) { log('加载失败：' + e.message, false); }
 }
 async function claim(pieceCode, standCode) {
@@ -226,8 +272,9 @@ setInterval(() => { if (!document.hidden) loadAll(); }, 6000);
 def create_app(db_path: str | None = None, seed_demo_flag: bool | None = None) -> FastAPI:
     db = Database(db_path if db_path is not None else str(config.DB_PATH))
     do_seed = config.SEED_DEMO if seed_demo_flag is None else seed_demo_flag
-    if do_seed:
-        seed_demo(db)
+    # 样例生命周期引导：SEED_DEMO=true 也只在首次建库自动装；已有卷（含升级前
+    # SQLite 卷）只识别状态、绝不补写关系，避免重启把人工改填“改回去”。
+    bootstrap = seed.bootstrap_on_startup(db, do_seed)
 
     app = FastAPI(
         title=config.APP_TITLE,
@@ -238,6 +285,7 @@ def create_app(db_path: str | None = None, seed_demo_flag: bool | None = None) -
         openapi_url="/openapi.json",
     )
     app.state.db = db
+    app.state.seed_bootstrap = bootstrap
     register_exception_handlers(app)
 
     def get_db(request: Request) -> Database:
@@ -456,15 +504,37 @@ def create_app(db_path: str | None = None, seed_demo_flag: bool | None = None) -
     def get_state(db: Database = Depends(get_db)) -> dict[str, Any]:
         return services.full_state(db)
 
-    @app.post("/api/demo/seed", tags=["运维"], summary="幂等写入演示场景")
+    # ---------------- 样例清单：状态 / 手动装样例 / 清场 ----------------
+
+    @app.get("/api/demo/status", tags=["运维"],
+             summary="样例清单版本与安装状态（含人工改填漂移只读核对）")
+    def demo_status(db: Database = Depends(get_db)) -> dict[str, Any]:
+        return seed.demo_status(db, seed_demo_env=config.SEED_DEMO)
+
+    @app.post("/api/demo/seed", tags=["运维"],
+              summary="手动装样例：按清单核对件号/支架号，冲突整批退回，无冲突一次装齐")
     def demo_seed(db: Database = Depends(get_db)) -> dict[str, Any]:
-        return {"ok": True, "seed": seed_demo(db)}
+        """手动安装版本化演示清单。
+
+        - 台账已完整装过该清单：返回 200 `outcome=already_installed` 与清单版本，
+          **不做任何写入**，保留人工改填的承托结果；
+        - 清单中的件号/支架号与现场已登记编号撞号：返回 409
+          `DEMO_MANIFEST_CONFLICT`，`error.details.conflicts` 列出全部冲突，
+          整批退回（一条样例都不写入）；
+        - 无冲突：单个事务内一次装齐 4 副支架 / 5 个件 / 7 条承托关系，
+          返回 `outcome=installed` 与 `manifest_version`。
+        """
+        return seed.install_demo_manifest(db)
 
     @app.post("/api/admin/reset", tags=["运维"],
-              summary="清空单场记录并（可选）重新写入演示场景（需 confirm=true）")
+              summary="清空单场记录；可选回填样例（demo，默认）或留空（empty，重启仍空）")
     def admin_reset(
         payload: ResetIn | None = Body(default=None),
-        confirm: bool = Query(default=False),
+        confirm: bool = Query(default=False, description="必须为 true 才执行清场"),
+        seed_mode: str | None = Query(
+            default=None,
+            description="清场后样例处理：demo=回填样例；empty=留空。也可在 JSON 体传 seed_mode/mode",
+        ),
         db: Database = Depends(get_db),
     ) -> dict[str, Any]:
         payload = payload or ResetIn()
@@ -474,9 +544,8 @@ def create_app(db_path: str | None = None, seed_demo_flag: bool | None = None) -
                 "CONFIRM_REQUIRED",
                 "重置会清空该场全部登记与工单；请在 JSON 体传 {\"confirm\": true} 或加 ?confirm=true",
             )
-        db.reset_all()
-        seeded = seed_demo(db) if payload.reseed else {}
-        return {"ok": True, "reset": True, "seed": seeded}
+        mode = seed.resolve_reset_mode(payload, seed_mode)
+        return seed.reset_ledger(db, mode)
 
     return app
 
