@@ -1,0 +1,18 @@
+services:
+  teardown-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gsb-teardown-workorder:1.0.0
+    container_name: gsb-teardown-workorder
+    # 演示入口：http://localhost:8000/docs
+    ports:
+      - "8000:8000"
+    environment:
+      # SQLite 单场撤展记录文件；挂载到宿主机 ./data 便于核对
+      TEARDOWN_DB: /data/teardown.db
+      SEED_DEMO: "true"
+      PORT: "8000"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

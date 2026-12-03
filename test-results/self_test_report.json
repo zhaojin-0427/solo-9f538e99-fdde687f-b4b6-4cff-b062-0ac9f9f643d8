@@ -1,0 +1,203 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "tag": "c03b47a1",
+  "elapsed_seconds": 0.18,
+  "passed": 36,
+  "total": 36,
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "A.setup 登记 GA-c03b47a1-1（支架 GASc03b47a11A/GASc03b47a11B）",
+      "ok": true,
+      "detail": "status=201 body={'id': 6, 'code': 'GA-c03b47a1-1', 'name': 'A组并发件1', 'floor': False, 'status': 'in_place', 'status_label': '原位', 'registered_at': '2026-12-02 17:55:36', 'updated_at': '2026-12-02 17:55:36', 'supports': [{'id': 5, 'code': 'GASc03b47a11A', 'name': 'GASc03b47a11A', 'note': '', 'committed_by_orders': [], 'currently_available': True}, {'id': 6, 'code': 'GASc03b47a11B', 'name': 'GASc03b47a11B', 'note': '', 'committed_by_orders': [], 'currently_available': True}], 'stand_codes': ['GASc03b47a11A', 'GASc03b47a11B'], 'support_count': 2, 'effective_support_count': 2, 'active_order_no': None, 'active_worker': None}"
+    },
+    {
+      "name": "A.setup 登记 GA-c03b47a1-2（支架 GASc03b47a12A/GASc03b47a12B）",
+      "ok": true,
+      "detail": "status=201 body={'id': 7, 'code': 'GA-c03b47a1-2', 'name': 'A组并发件2', 'floor': False, 'status': 'in_place', 'status_label': '原位', 'registered_at': '2026-12-02 17:55:36', 'updated_at': '2026-12-02 17:55:36', 'supports': [{'id': 7, 'code': 'GASc03b47a12A', 'name': 'GASc03b47a12A', 'note': '', 'committed_by_orders': [], 'currently_available': True}, {'id': 8, 'code': 'GASc03b47a12B', 'name': 'GASc03b47a12B', 'note': '', 'committed_by_orders': [], 'currently_available': True}], 'stand_codes': ['GASc03b47a12A', 'GASc03b47a12B'], 'support_count': 2, 'effective_support_count': 2, 'active_order_no': None, 'active_worker': None}"
+    },
+    {
+      "name": "A.setup 登记 GA-c03b47a1-3（支架 GASc03b47a13A/GASc03b47a13B）",
+      "ok": true,
+      "detail": "status=201 body={'id': 8, 'code': 'GA-c03b47a1-3', 'name': 'A组并发件3', 'floor': False, 'status': 'in_place', 'status_label': '原位', 'registered_at': '2026-12-02 17:55:36', 'updated_at': '2026-12-02 17:55:36', 'supports': [{'id': 9, 'code': 'GASc03b47a13A', 'name': 'GASc03b47a13A', 'note': '', 'committed_by_orders': [], 'currently_available': True}, {'id': 10, 'code': 'GASc03b47a13B', 'name': 'GASc03b47a13B', 'note': '', 'committed_by_orders': [], 'currently_available': True}], 'stand_codes': ['GASc03b47a13A', 'GASc03b47a13B'], 'support_count': 2, 'effective_support_count': 2, 'active_order_no': None, 'active_worker': None}"
+    },
+    {
+      "name": "A.setup 登记 GA-c03b47a1-4（支架 GASc03b47a14A/GASc03b47a14B）",
+      "ok": true,
+      "detail": "status=201 body={'id': 9, 'code': 'GA-c03b47a1-4', 'name': 'A组并发件4', 'floor': False, 'status': 'in_place', 'status_label': '原位', 'registered_at': '2026-12-02 17:55:36', 'updated_at': '2026-12-02 17:55:36', 'supports': [{'id': 11, 'code': 'GASc03b47a14A', 'name': 'GASc03b47a14A', 'note': '', 'committed_by_orders': [], 'currently_available': True}, {'id': 12, 'code': 'GASc03b47a14B', 'name': 'GASc03b47a14B', 'note': '', 'committed_by_orders': [], 'currently_available': True}], 'stand_codes': ['GASc03b47a14A', 'GASc03b47a14B'], 'support_count': 2, 'effective_support_count': 2, 'active_order_no': None, 'active_worker': None}"
+    },
+    {
+      "name": "A.1 四张并发领单（各绑不同支架）全部成功 201",
+      "ok": true,
+      "detail": "statuses=[201, 201, 201, 201]"
+    },
+    {
+      "name": "A.2 四个单号各不相同",
+      "ok": true,
+      "detail": "order_nos=['WO-20261202-0005', 'WO-20261202-0002', 'WO-20261202-0003', 'WO-20261202-0004']"
+    },
+    {
+      "name": "A.3 工单 WO-20261202-0005 正确绑定 GA-c03b47a1-1 ↔ GASc03b47a11A 且状态在办",
+      "ok": true,
+      "detail": "resp={'id': 5, 'order_no': 'WO-20261202-0005', 'piece_id': 6, 'piece': {'id': 6, 'code': 'GA-c03b47a1-1', 'name': 'A组并发件1', 'floor': 0, 'status': 'active'}, 'stand_id': 5, 'stand': {'id': 5, 'code': 'GASc03b47a11A', 'name': 'GASc03b47a11A', 'note': ''}, 'worker': 'A组工人-GA-c03b47a1-1', 'status': 'active', 'status_label': '在办', 'claim_note': '', 'confirmed_in_place': False, 'cancel_reason': '', 'created_at': '2026-12-02 17:55:37', 'claimed_at': '2026-12-02 17:55:37', 'closed_at': None, 'snapshot_revision': 10}"
+    },
+    {
+      "name": "A.3 工单 WO-20261202-0002 正确绑定 GA-c03b47a1-2 ↔ GASc03b47a12A 且状态在办",
+      "ok": true,
+      "detail": "resp={'id': 2, 'order_no': 'WO-20261202-0002', 'piece_id': 7, 'piece': {'id': 7, 'code': 'GA-c03b47a1-2', 'name': 'A组并发件2', 'floor': 0, 'status': 'active'}, 'stand_id': 7, 'stand': {'id': 7, 'code': 'GASc03b47a12A', 'name': 'GASc03b47a12A', 'note': ''}, 'worker': 'A组工人-GA-c03b47a1-2', 'status': 'active', 'status_label': '在办', 'claim_note': '', 'confirmed_in_place': False, 'cancel_reason': '', 'created_at': '2026-12-02 17:55:36', 'claimed_at': '2026-12-02 17:55:36', 'closed_at': None, 'snapshot_revision': 7}"
+    },
+    {
+      "name": "A.3 工单 WO-20261202-0003 正确绑定 GA-c03b47a1-3 ↔ GASc03b47a13A 且状态在办",
+      "ok": true,
+      "detail": "resp={'id': 3, 'order_no': 'WO-20261202-0003', 'piece_id': 8, 'piece': {'id': 8, 'code': 'GA-c03b47a1-3', 'name': 'A组并发件3', 'floor': 0, 'status': 'active'}, 'stand_id': 9, 'stand': {'id': 9, 'code': 'GASc03b47a13A', 'name': 'GASc03b47a13A', 'note': ''}, 'worker': 'A组工人-GA-c03b47a1-3', 'status': 'active', 'status_label': '在办', 'claim_note': '', 'confirmed_in_place': False, 'cancel_reason': '', 'created_at': '2026-12-02 17:55:36', 'claimed_at': '2026-12-02 17:55:36', 'closed_at': None, 'snapshot_revision': 8}"
+    },
+    {
+      "name": "A.3 工单 WO-20261202-0004 正确绑定 GA-c03b47a1-4 ↔ GASc03b47a14A 且状态在办",
+      "ok": true,
+      "detail": "resp={'id': 4, 'order_no': 'WO-20261202-0004', 'piece_id': 9, 'piece': {'id': 9, 'code': 'GA-c03b47a1-4', 'name': 'A组并发件4', 'floor': 0, 'status': 'active'}, 'stand_id': 11, 'stand': {'id': 11, 'code': 'GASc03b47a14A', 'name': 'GASc03b47a14A', 'note': ''}, 'worker': 'A组工人-GA-c03b47a1-4', 'status': 'active', 'status_label': '在办', 'claim_note': '', 'confirmed_in_place': False, 'cancel_reason': '', 'created_at': '2026-12-02 17:55:36', 'claimed_at': '2026-12-02 17:55:36', 'closed_at': None, 'snapshot_revision': 9}"
+    },
+    {
+      "name": "A.setup 登记同件双领对象 GD-c03b47a1",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "A.4 同一件并发两张领单：恰好一张 201、一张 409",
+      "ok": true,
+      "detail": "statuses=[409, 201] codes=['PIECE_ALREADY_HAS_ACTIVE_ORDER']"
+    },
+    {
+      "name": "A.5 失败方错误码为同件在办单冲突",
+      "ok": true,
+      "detail": "codes=['PIECE_ALREADY_HAS_ACTIVE_ORDER']"
+    },
+    {
+      "name": "A.6 服务端该件在办单恰有一张",
+      "ok": true,
+      "detail": "resp={'orders': [{'id': 6, 'order_no': 'WO-20261202-0006', 'piece_id': 10, 'piece': {'id': 10, 'code': 'GD-c03b47a1', 'name': 'A组同件双领', 'floor': 0, 'status': 'active'}, 'stand_id': None, 'stand': None, 'worker': '双领工人', 'status': 'active', 'status_label': '在办', 'claim_note': '', 'confirmed_in_place': False, 'cancel_reason': '', 'created_at': '2026-12-02 17:55:37', 'claimed_at': '2026-12-02 17:55:37', 'closed_at': None}]}"
+    },
+    {
+      "name": "A.setup 登记见证件 GW-c03b47a1（仅 GGLc03b47a1）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A.setup 登记候选件 GC-c03b47a1（GGLc03b47a1+GGLBc03b47a1）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A.7 绑定共享最后支架的领单被拒 409 LAST_SUPPORT_LOST",
+      "ok": true,
+      "detail": "status=409 code=LAST_SUPPORT_LOST body={\"ok\": false, \"detail\": \"领单核对未通过：该领单会让在场件失去最后一个支架，工单不予入账\", \"error\": {\"code\": \"LAST_SUPPORT_LOST\", \"message\": \"领单核对未通过：该领单会让在场件失去最后一个支架，工单不予入账\", \"details\": {\"violations\": [{\"piece_code\": \"GW-c03b47a1\", \"piece_name\": \"仅靠共享支架G的见证件\", \"reason\": \"LAST_SUPPORT_LOST\", \"message\": \"在场件 GW-c03b47a1（仅靠共享支架G的见证件）将失去最后一个支架：GGLc03b47a1 均不可用\", \"registered_stand_codes\": [\"GGLc03b47a1\"], \"blocked_stand_codes\": [\"GG"
+    },
+    {
+      "name": "A.8 拒绝明细点名将失托的见证件",
+      "ok": true,
+      "detail": "violations=['GW-c03b47a1']"
+    },
+    {
+      "name": "A.9 领单即绑自身唯一支架也被拒（报拆完前自己仍须有承托）",
+      "ok": true,
+      "detail": "status=409 code=LAST_SUPPORT_LOST"
+    },
+    {
+      "name": "A.10 三个并发危险领单全部被拒（无一张入账破坏承托）",
+      "ok": true,
+      "detail": "outcomes=[(409, 'LAST_SUPPORT_LOST'), (409, 'LAST_SUPPORT_LOST'), (409, 'LAST_SUPPORT_LOST')]"
+    },
+    {
+      "name": "A.11 开拆清单在并发后仍可单快照读取",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "B.setup 登记 RB-c03b47a1（RBS1c03b47a1/RBS2c03b47a1 双冗余）",
+      "ok": true,
+      "detail": "status=201"
+    },
+    {
+      "name": "B.1 第一次领单成功",
+      "ok": true,
+      "detail": "status=201 order=WO-20261202-0007"
+    },
+    {
+      "name": "B.2 确认仍在原位后撤单成功",
+      "ok": true,
+      "detail": "status=200 body={'id': 7, 'order_no': 'WO-20261202-0007', 'piece_id': 13, 'piece': {'id': 13, 'code': 'RB-c03b47a1', 'name': 'B组撤单重领件', 'floor': 0, 'status': 'in_place'}, 'stand_id': 17, 'stand': {'id': 17, 'code': 'RBS1c03b47a1', 'name': 'RBS1c03b47a1', 'note': ''}, 'worker': '撤单测试-甲', 'status': 'cancelled', 'status_label': '已撤单', 'claim_note': '', 'confirmed_in_place': True, 'cancel_reason': '现场确认仍在原位', 'created_at': '2026-12-02 17:55:37', 'claimed_at': '2026-12-02 17:55:37', 'closed_at': '2026-12-02 17:55:37', 'restored_piece_code': 'RB-c03b47a1', 'restored_stand_code': 'RBS1c03b47a1'}"
+    },
+    {
+      "name": "B.3 撤单返回恢复的支架资格",
+      "ok": true,
+      "detail": "body={'id': 7, 'order_no': 'WO-20261202-0007', 'piece_id': 13, 'piece': {'id': 13, 'code': 'RB-c03b47a1', 'name': 'B组撤单重领件', 'floor': 0, 'status': 'in_place'}, 'stand_id': 17, 'stand': {'id': 17, 'code': 'RBS1c03b47a1', 'name': 'RBS1c03b47a1', 'note': ''}, 'worker': '撤单测试-甲', 'status': 'cancelled', 'status_label': '已撤单', 'claim_note': '', 'confirmed_in_place': True, 'cancel_reason': '现场确认仍在原位', 'created_at': '2026-12-02 17:55:37', 'claimed_at': '2026-12-02 17:55:37', 'closed_at': '2026-12-02 17:55:37', 'restored_piece_code': 'RB-c03b47a1', 'restored_stand_code': 'RBS1c03b47a1'}"
+    },
+    {
+      "name": "B.4 撤单后件恢复原位、无在办单号",
+      "ok": true,
+      "detail": "piece={'id': 13, 'code': 'RB-c03b47a1', 'name': 'B组撤单重领件', 'floor': False, 'status': 'in_place', 'status_label': '原位', 'registered_at': '2026-12-02 17:55:37', 'updated_at': '2026-12-02 17:55:37', 'supports': [{'id': 17, 'code': 'RBS1c03b47a1', 'name': 'RBS1c03b47a1', 'note': '', 'committed_by_orders': [], 'currently_available': True}, {'id': 18, 'code': 'RBS2c03b47a1', 'name': 'RBS2c03b47a1', 'note': '', 'committed_by_orders': [], 'currently_available': True}], 'stand_codes': ['RBS1c03b47a1', 'RBS2c03b47a1'], 'support_count': 2, 'effective_support_count': 2, 'active_order_no': None, 'active_worker': None}"
+    },
+    {
+      "name": "B.5 清单中该支架的在办占用已释放（恢复支架资格）",
+      "ok": true,
+      "detail": "impact={'stand_code': 'RBS1c03b47a1', 'stand_name': 'RBS1c03b47a1', 'note': '', 'committed_by_orders': [], 'in_dismantling': False, 'directly_supports': [{'piece_code': 'RB-c03b47a1', 'piece_name': 'B组撤单重领件', 'status': 'in_place', 'floor': False}], 'would_lose_support': ['RB-c03b47a1'], 'would_strand': [], 'danger': False, 'headline': '拆 RBS1c03b47a1 不会让任何在场件失去全部承托'}"
+    },
+    {
+      "name": "B.6 该件重新出现在可领单清单中",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B.7 撤单后同件重新领单成功",
+      "ok": true,
+      "detail": "status=201 order=WO-20261202-0008"
+    },
+    {
+      "name": "B.8 新单号与旧单号不同",
+      "ok": true,
+      "detail": "WO-20261202-0007 -> WO-20261202-0008"
+    },
+    {
+      "name": "B.9 用旧单号报拆完被退回 409 ORDER_NOT_ACTIVE",
+      "ok": true,
+      "detail": "status=409 code=ORDER_NOT_ACTIVE"
+    },
+    {
+      "name": "B.10 对旧单号再次撤单被退回 409",
+      "ok": true,
+      "detail": "status=409 code=ORDER_NOT_ACTIVE"
+    },
+    {
+      "name": "B.11 凭当前新单号报拆完成功",
+      "ok": true,
+      "detail": "status=200 body={'id': 8, 'order_no': 'WO-20261202-0008', 'piece_id': 13, 'piece': {'id': 13, 'code': 'RB-c03b47a1', 'name': 'B组撤单重领件', 'floor': 0, 'status': 'done'}, 'stand_id': 17, 'stand': {'id': 17, 'code': 'RBS1c03b47a1', 'name': 'RBS1c03b47a1', 'note': ''}, 'worker': '撤单测试-丙', 'status': 'completed', 'status_label': '已报拆完', 'claim_note': '', 'confirmed_in_place': False, 'cancel_reason': 'reported_complete worker=撤单测试-丁', 'created_at': '2026-12-02 17:55:37', 'claimed_at': '2026-12-02 17:55:37', 'closed_at': '2026-12-02 17:55:37'}"
+    },
+    {
+      "name": "B.12 已完工单号重复回报被退回 409",
+      "ok": true,
+      "detail": "status=409"
+    },
+    {
+      "name": "B.13 件状态为已拆完离场",
+      "ok": true,
+      "detail": "piece={'id': 13, 'code': 'RB-c03b47a1', 'name': 'B组撤单重领件', 'floor': False, 'status': 'done', 'status_label': '已拆完', 'registered_at': '2026-12-02 17:55:37', 'updated_at': '2026-12-02 17:55:37', 'supports': [{'id': 17, 'code': 'RBS1c03b47a1', 'name': 'RBS1c03b47a1', 'note': '', 'committed_by_orders': [], 'currently_available': True}, {'id': 18, 'code': 'RBS2c03b47a1', 'name': 'RBS2c03b47a1', 'note': '', 'committed_by_orders': [], 'currently_available': True}], 'stand_codes': ['RBS1c03b47a1', 'RBS2c03b47a1'], 'support_count': 2, 'effective_support_count': 2, 'active_order_no': None, 'active_worker': None}"
+    },
+    {
+      "name": "B.14 body 方式用旧单号回报同样被退回",
+      "ok": true,
+      "detail": "status=409"
+    }
+  ],
+  "log": [
+    "[17:55:36] 服务已就绪：http://127.0.0.1:8000",
+    "[17:55:36] 本次自测场景标记 tag=c03b47a1，目标 http://127.0.0.1:8000",
+    "[17:55:36] ========================================================================",
+    "[17:55:36] A 组：并发领单 —— 同时领不同支架（4 线程 / 屏障对齐）",
+    "[17:55:36] ========================================================================",
+    "[17:55:37] ------------------------------------------------------------------------",
+    "[17:55:37] ------------------------------------------------------------------------",
+    "[17:55:37] ========================================================================",
+    "[17:55:37] B 组：撤单后重领 + 旧单回报退回",
+    "[17:55:37] ========================================================================"
+  ],
+  "finished_at": "2026-12-02T17:55:37+0000"
+}
